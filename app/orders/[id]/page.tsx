@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import type { Order } from "@/lib/types";
+import BuyerCourierStatus from "@/components/BuyerCourierStatus";
 
 export default function InvoicePageWrapper() {
   return (
@@ -170,6 +171,7 @@ function InvoicePage() {
           {order.rider && (
             <p>Delivered by: {order.rider.fullName} ({order.rider.phone})</p>
           )}
+          <BuyerCourierStatus order={order} token={token} detailed />
           <p className="pt-2">Thank you for shopping with us.</p>
         </div>
       </div>

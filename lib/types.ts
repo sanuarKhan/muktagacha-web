@@ -168,6 +168,95 @@ export interface Order {
   shopReview?: ShopReview | null;
   escrowStatus?: EscrowStatus;
   buyerConfirmedAt?: string | null;
+  deliveryMethod?: DeliveryMethod;
+  // Latest courier parcel (backend includes at most one, newest first).
+  shipments?: ShipmentSummary[];
+}
+
+// ---- Nationwide courier delivery -------------------------------------------
+export type CourierProviderId = "STEADFAST" | "PATHAO" | "REDX";
+export type DeliveryMethod = "LOCAL_RIDER" | "COURIER";
+export type ShipmentStatus =
+  | "PENDING"
+  | "PICKED_UP"
+  | "IN_TRANSIT"
+  | "OUT_FOR_DELIVERY"
+  | "ON_HOLD"
+  | "DELIVERED"
+  | "PARTIAL_DELIVERED"
+  | "RETURNING"
+  | "RETURNED"
+  | "CANCELLED"
+  | "UNKNOWN";
+
+export interface ShipmentSummary {
+  id: string;
+  provider: CourierProviderId;
+  consignmentId?: string | null;
+  trackingCode?: string | null;
+  status: ShipmentStatus;
+  codAmount?: string | number | null;
+  createdAt: string;
+}
+
+export interface ShipmentEvent {
+  at: string;
+  status: ShipmentStatus;
+  rawStatus?: string;
+  source?: string;
+  message?: string | null;
+}
+
+export interface Shipment extends ShipmentSummary {
+  orderId?: string;
+  organizationId?: string;
+  providerLabel: string;
+  invoice?: string;
+  rawStatus?: string | null;
+  deliveryCharge?: number | null;
+  recipientName?: string;
+  recipientPhone?: string;
+  recipientAddress?: string;
+  weightKg?: number | null;
+  note?: string | null;
+  meta?: Record<string, unknown> | null;
+  events: ShipmentEvent[];
+  trackingUrl?: string | null;
+  isFinal?: boolean;
+  credentialSource?: "SHOP" | "PLATFORM";
+  lastSyncedAt?: string | null;
+  deliveredAt?: string | null;
+  organization?: { id: string; name: string };
+}
+
+export interface CourierProviderInfo {
+  id: CourierProviderId;
+  label: string;
+  capabilities: { cancel: boolean; quote: boolean; locations: boolean; sandbox: boolean };
+  credentialFields: { key: string; label: string; secret: boolean; optional?: boolean }[];
+  platformAvailable: boolean;
+  beta: boolean;
+}
+
+export interface CourierAccount {
+  id: string;
+  organizationId: string;
+  provider: CourierProviderId;
+  keyHint?: string | null;
+  defaultStoreId?: string | null;
+  isActive: boolean;
+  webhookToken: string;
+  webhookPath: string;
+  webhookUrl?: string | null;
+  lastTestedAt?: string | null;
+  lastTestOk?: boolean | null;
+  lastTestMessage?: string | null;
+}
+
+export interface LocationOption {
+  id: number | string;
+  name: string;
+  extra?: Record<string, unknown>;
 }
 
 export interface AuthResponse {

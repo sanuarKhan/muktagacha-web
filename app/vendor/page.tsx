@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import ImageUploadField from "@/components/ImageUploadField";
 import VendorSmsPhone from "@/components/VendorSmsPhone";
+import CourierSettings from "@/components/CourierSettings";
+import CourierShipmentPanel from "@/components/CourierShipmentPanel";
 import ShopPageEditor from "@/components/ShopPageEditor";
 import StockTab from "@/components/StockTab";
 import DeleteAccountDialog from "@/components/DeleteAccountDialog";
@@ -1522,6 +1524,17 @@ function OrdersTab({
     api.get<RiderProfile[]>("/riders/approved", token).then(setRiders);
   }, [token]);
 
+  // After a courier action the order's status may have moved (e.g. PENDING
+  // -> CONFIRMED on booking, COMPLETED on delivery) - re-read just that one.
+  async function refreshOrder(orderId: string) {
+    try {
+      const fresh = await api.get<Order>(`/orders/${orderId}`, token);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...fresh } : o)));
+    } catch {
+      /* non-fatal: list refreshes on next load */
+    }
+  }
+
   async function updateOrderStatus(orderId: string, status: string) {
     const updated = await api.patch<Order>(`/orders/${orderId}/status`, { status }, token);
     setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
@@ -1700,7 +1713,17 @@ function OrdersTab({
               </div>
             )}
 
-            {(order.status === "CONFIRMED" || order.status === "OUT_FOR_DELIVERY") && (
+            {(order.status !== "CANCELLED" || (order.shipments?.length ?? 0) > 0) &&
+              !(order.status === "COMPLETED" && !(order.shipments?.length ?? 0)) &&
+              !order.riderId && (
+              <CourierShipmentPanel
+                order={order}
+                token={token}
+                onOrderChanged={() => refreshOrder(order.id)}
+              />
+            )}
+
+            {(order.status === "CONFIRMED" || order.status === "OUT_FOR_DELIVERY") && order.deliveryMethod !== "COURIER" && (
               <div className="mt-2 pt-2 border-t border-[var(--color-border)]">
                 {order.riderId ? (
                   <p className="text-xs text-[var(--color-emerald-700)] font-medium">
@@ -1734,7 +1757,7 @@ function OrdersTab({
   );
 }
 
-type SettingsSection = "profile" | "payment" | "images" | "skodepay" | "location" | "verification" | "account";
+type SettingsSection = "profile" | "payment" | "courier" | "images" | "skodepay" | "location" | "verification" | "account";
 
 function MarketingTab({ org, token }: { org: Organization; token: string }) {
   const [contacts, setContacts] = useState<MarketingContact[]>([]);
@@ -2181,6 +2204,7 @@ function SettingsTab({
   const SECTIONS: { id: SettingsSection; label: string }[] = [
     { id: "profile", label: "Shop page" },
     { id: "payment", label: "Payment numbers" },
+    { id: "courier", label: "Courier delivery" },
     { id: "images", label: "Image uploads" },
     { id: "skodepay", label: "SkodePay" },
     { id: "location", label: "Location" },
@@ -2213,6 +2237,8 @@ function SettingsTab({
       {section === "profile" && <ShopPageEditor org={org} token={token} onSaved={onOrgSaved} />}
 
       {section === "account" && <VendorAccountSection org={org} token={token} />}
+
+      {section === "courier" && <CourierSettings orgId={org.id} token={token} />}
 
       {section === "payment" && (
         <form

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminShopRow from "@/components/AdminShopRow";
 import AdminUsersTab from "@/components/AdminUsersTab";
+import AdminShipmentsTab from "@/components/AdminShipmentsTab";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
@@ -32,7 +33,7 @@ interface FraudFlag {
   order: Order & { buyer?: { fullName: string; phone: string; createdAt: string } };
 }
 
-type Tab = "pending" | "vendors" | "users" | "catalog" | "categories" | "orders" | "riders" | "fraud" | "verification" | "wallet" | "escrow";
+type Tab = "pending" | "vendors" | "users" | "catalog" | "categories" | "orders" | "shipments" | "riders" | "fraud" | "verification" | "wallet" | "escrow";
 
 const inputClass =
   "border border-[var(--color-border)] rounded-[10px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-emerald-600)]";
@@ -250,6 +251,7 @@ export default function AdminPage() {
           <TabButton active={tab === "users"} onClick={() => setTab("users")} label="Users" />
           <TabButton active={tab === "catalog"} onClick={() => setTab("catalog")} label={`Product catalog (${catalog.length})`} />
           <TabButton active={tab === "orders"} onClick={() => setTab("orders")} label={`Orders (${orders.length})`} />
+          <TabButton active={tab === "shipments"} onClick={() => setTab("shipments")} label="Courier shipments" />
           <TabButton active={tab === "categories"} onClick={() => setTab("categories")} label={`Categories (${categories.length})`} />
           <TabButton active={tab === "riders"} onClick={() => setTab("riders")} label={`Riders (${pendingRiders.length} pending)`} />
           <TabButton active={tab === "fraud"} onClick={() => setTab("fraud")} label={`Fraud review (${fraudFlags.length})`} />
@@ -285,6 +287,8 @@ export default function AdminPage() {
         )}
 
         {tab === "users" && token && <AdminUsersTab token={token} onChanged={loadAll} />}
+
+        {tab === "shipments" && token && <AdminShipmentsTab token={token} />}
 
         {tab === "vendors" && (
           <div className="space-y-2">

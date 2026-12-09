@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import ImageUploadField from "@/components/ImageUploadField";
 import type { Order } from "@/lib/types";
+import BuyerCourierStatus from "@/components/BuyerCourierStatus";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "bg-yellow-100 text-yellow-800",
@@ -159,11 +160,12 @@ export default function OrdersPage() {
                 </div>
               ))}
             </div>
+            <BuyerCourierStatus order={order} />
             <Link
               href={`/orders/${order.id}`}
               className="text-xs text-[var(--color-emerald-700)] font-medium hover:underline mt-2 inline-block"
             >
-              View receipt →
+              {order.shipments?.length ? "Receipt & tracking →" : "View receipt →"}
             </Link>
             {PAYMENT_STATUS_LABEL[order.paymentVerification] && (
               <p className="text-xs text-[var(--color-ink-500)] mt-2 pt-2 border-t border-[var(--color-border)]">
