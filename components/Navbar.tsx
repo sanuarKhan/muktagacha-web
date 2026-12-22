@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -125,6 +126,7 @@ export default function Navbar() {
                   {roleLink.label}
                 </Link>
               )}
+              <NotificationBell />
               <span className="hidden md:inline text-[var(--color-ink-500)] text-sm">
                 {user.fullName}
               </span>
@@ -143,6 +145,7 @@ export default function Navbar() {
             logged-in vendor/rider/admin previously saw ONLY "Log out"
             with zero way to reach their own dashboard. */}
         <div className="sm:hidden flex items-center gap-3">
+          {user && <NotificationBell />}
           {!user && (
             <Link
               href="/register"
