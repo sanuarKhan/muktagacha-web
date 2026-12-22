@@ -227,6 +227,7 @@ function VendorDashboard({ org: initialOrg, token }: { org: Organization; token:
   const [bookings, setBookings] = useState<ServiceRequest[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const isServices = org.vertical === "SERVICES";
   const isEducation = org.vertical === "EDUCATION";
   const navItems = NAV_ITEMS.filter((item) => {
@@ -237,19 +238,35 @@ function VendorDashboard({ org: initialOrg, token }: { org: Organization; token:
   });
 
   useEffect(() => {
-    Promise.all([
+    // Loaded with allSettled, NOT Promise.all: previously a single failing
+    // request (an expired session on the authenticated calls, a 403, a blip)
+    // rejected the whole batch, so no state was ever set and the vendor saw a
+    // perfectly normal but completely EMPTY shop with no error at all.
+    // Now each dataset stands on its own and any failure is visible.
+    Promise.allSettled([
       api.get<Product[]>(`/products/organization/${org.id}`),
       api.get<Order[]>(`/orders/organization/${org.id}`, token),
       api.get<Category[]>(`/categories?vertical=${org.vertical}`),
       isServices
         ? api.get<ServiceRequest[]>(`/service-requests/organization/${org.id}`, token)
-        : Promise.resolve([]),
+        : Promise.resolve([] as ServiceRequest[]),
     ])
       .then(([p, o, c, b]) => {
-        setProducts(p);
-        setOrders(o);
-        setCategories(c);
-        setBookings(b);
+        if (p.status === "fulfilled") setProducts(p.value);
+        if (o.status === "fulfilled") setOrders(o.value);
+        if (c.status === "fulfilled") setCategories(c.value);
+        if (b.status === "fulfilled") setBookings(b.value);
+
+        const failed: string[] = [];
+        if (p.status === "rejected") failed.push("products");
+        if (o.status === "rejected") failed.push("orders");
+        if (c.status === "rejected") failed.push("categories");
+        if (b.status === "rejected") failed.push("bookings");
+        setLoadError(
+          failed.length
+            ? `Could not load your ${failed.join(", ")}. Please refresh. If this keeps happening, log out and log in again.`
+            : null,
+        );
       })
       .finally(() => setLoadingData(false));
   }, [org.id, org.vertical, token, isServices]);
@@ -269,6 +286,11 @@ function VendorDashboard({ org: initialOrg, token }: { org: Organization; token:
 
   return (
     <div className="max-w-6xl mx-auto px-5 py-8">
+      {loadError && (
+        <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {loadError}
+        </div>
+      )}
       {/* Shop header */}
       <div className="flex items-center gap-3 mb-6 flex-wrap">
         {org.logoUrl ? (
